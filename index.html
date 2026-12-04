@@ -108,6 +108,26 @@
   </div>
 </div>
 
+<!-- AVISO DE AGRADECIMIENTO -->
+<div id="gracias" class="hidden fixed inset-0 z-[60] bg-navy/90 flex items-center justify-center p-5" role="dialog" aria-modal="true" aria-labelledby="gracias-t">
+  <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full overflow-hidden text-center">
+    <div class="bg-navy px-5 pt-6 pb-4">
+      <p class="text-agro text-xs font-bold tracking-widest uppercase">Ovinocultura 4.0 · Cabaña Formosa</p>
+      <div class="text-4xl mt-2">🐑</div>
+    </div>
+    <div class="h-1.5 bg-agro"></div>
+    <div class="p-6 space-y-3">
+      <h2 id="gracias-t" class="text-xl font-extrabold text-navy leading-tight">¡Muchas gracias por participar!</h2>
+      <p class="text-sm text-slate-600">Gracias por ser parte del curso <b>Ovinocultura 4.0</b>, organizado por <b>Cabaña Formosa</b>.</p>
+      <p id="gracias-extra" class="hidden text-sm font-semibold text-amber-800 bg-amber-50 rounded-lg px-3 py-2"></p>
+      <p class="text-sm text-slate-600">Te invitamos a seguir nuestra página de Instagram para no perderte las novedades.</p>
+      <a id="gracias-ig" href="https://www.instagram.com/cabana.formosa/" target="_blank" rel="noopener noreferrer"
+         class="block bg-agro hover:bg-agro-600 text-white font-bold rounded-xl py-3 px-4">📸 Seguir @cabana.formosa en Instagram</a>
+      <button id="gracias-cerrar" type="button" class="text-sm text-slate-500 underline py-1">Cerrar</button>
+    </div>
+  </div>
+</div>
+
 <!-- TOAST -->
 <div id="toast" class="fixed left-1/2 -translate-x-1/2 bottom-24 bg-slate-900 text-white text-sm px-4 py-2 rounded-xl shadow-lg opacity-0 pointer-events-none transition-opacity z-50 max-w-[90%] text-center"></div>
 
@@ -124,7 +144,9 @@ const C = {
   DIAS_24M: 730,
   MES_PRIMERA_VENTA: 10,         // 5 gestación + 2 lactancia + 3 engorde
   TC: 11,                        // BOB por USD (tipo de cambio paralelo)
-  AREA_M2: 2000, PIQUETES: 7, DIAS_OCUPACION: 5, DIAS_DESCANSO: 30
+  AREA_M2: 2000, PIQUETES: 7, DIAS_OCUPACION: 5, DIAS_DESCANSO: 30,
+  CIERRE: '2026-12-05T13:00:00-04:00',   // cierre del evento (hora de Bolivia)
+  INSTAGRAM: 'https://www.instagram.com/cabana.formosa/'
 };
 
 /* =========================================================
@@ -380,6 +402,7 @@ function render() {
    GENERACIÓN DEL PDF
    ========================================================= */
 function generarPDF() {
+  if (CERRADO) return;
   const v = readValues();
 
   // Validación de identificación
@@ -543,6 +566,45 @@ function generarPDF() {
   const safe = v.cabana.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Proyecto';
   doc.save(`Reporte_Ovinocultura4.0_${safe}.pdf`);
   toast('✅ ¡Reporte PDF generado!');
+  setTimeout(() => abrirGracias('pdf'), 900);
+}
+
+/* =========================================================
+   AGRADECIMIENTO Y CIERRE DEL EVENTO
+   (el cierre real lo impone el servidor con middleware.js;
+    esto cubre a quien ya tenía la página abierta)
+   ========================================================= */
+let CERRADO = false, OFFSET_MS = 0;
+const ahora = () => Date.now() + OFFSET_MS;
+
+// Toma la hora del servidor (cabecera Date) para no depender del reloj del celular
+async function sincronizarReloj() {
+  try {
+    const res = await fetch(location.pathname, { method: 'HEAD', cache: 'no-store' });
+    const d = res.headers.get('date');
+    if (d) OFFSET_MS = new Date(d).getTime() - Date.now();
+  } catch (e) { /* si falla, se usa el reloj del dispositivo */ }
+}
+
+function abrirGracias(motivo) {
+  const extra = $('gracias-extra');
+  if (motivo === 'cierre') {
+    extra.textContent = 'El evento finalizó y la calculadora ya no está disponible.';
+    extra.classList.remove('hidden');
+    $('gracias-cerrar').classList.add('hidden');
+  } else {
+    extra.classList.add('hidden');
+    $('gracias-cerrar').classList.remove('hidden');
+  }
+  $('gracias').classList.remove('hidden');
+}
+
+function verificarCierre() {
+  if (CERRADO || ahora() < new Date(C.CIERRE).getTime()) return;
+  CERRADO = true;
+  document.querySelector('main').classList.add('hidden');
+  document.querySelector('.fixed.bottom-0').classList.add('hidden');
+  abrirGracias('cierre');
 }
 
 /* =========================================================
@@ -571,6 +633,11 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   $('moneda').addEventListener('change', e => cambiarMoneda(e.target.value));
   $('btn-pdf').addEventListener('click', generarPDF);
+  $('gracias-cerrar').addEventListener('click', () => $('gracias').classList.add('hidden'));
+  sincronizarReloj().then(() => {
+    verificarCierre();
+    setInterval(verificarCierre, 30000);
+  });
 });
 </script>
 </body>
