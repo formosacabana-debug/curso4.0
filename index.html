@@ -565,8 +565,8 @@ function generarPDF() {
 
   const safe = v.cabana.trim().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_|_$/g, '') || 'Proyecto';
   doc.save(`Reporte_Ovinocultura4.0_${safe}.pdf`);
-  toast('✅ ¡Reporte PDF generado!');
-  setTimeout(() => abrirGracias('pdf'), 900);
+  // El aviso sale de inmediato (sin espera), así se ve aunque el celular abra el PDF en otra pantalla
+  abrirGracias('pdf');
 }
 
 /* =========================================================
@@ -634,6 +634,11 @@ document.addEventListener('DOMContentLoaded', () => {
   $('moneda').addEventListener('change', e => cambiarMoneda(e.target.value));
   $('btn-pdf').addEventListener('click', generarPDF);
   $('gracias-cerrar').addEventListener('click', () => $('gracias').classList.add('hidden'));
+
+  // Vista previa de los avisos: ?aviso=pdf  o  ?aviso=cierre (solo muestra el aviso, no cambia nada más)
+  const demo = new URLSearchParams(location.search).get('aviso');
+  if (demo === 'pdf' || demo === 'cierre') abrirGracias(demo);
+
   sincronizarReloj().then(() => {
     verificarCierre();
     setInterval(verificarCierre, 30000);
