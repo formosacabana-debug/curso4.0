@@ -4,7 +4,7 @@
 // así el HTML de la calculadora ya no se puede abrir ni descargar.
 import { next } from '@vercel/edge';
 
-const CIERRE = new Date('2026-12-05T13:00:00-04:00').getTime(); // 13:00 hora de Bolivia
+const CIERRE = new Date('2026-12-05T23:59:00-04:00').getTime(); // 23:59 hora de Bolivia
 const INSTAGRAM = 'https://www.instagram.com/cabana.formosa/';
 
 export const config = { matcher: '/:path*' };
